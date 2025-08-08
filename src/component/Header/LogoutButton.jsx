@@ -1,20 +1,29 @@
-import React from 'react'
-import { useDispatch } from 'react-redux'
-import authService from '../../appwrite/auth'
-import { logout } from '../../store/authSlice'
+import React from 'react';
+import { useDispatch } from 'react-redux';
+import authService from '../../appwrite/auth';
+import { logout } from '../../store/authSlice';
 
-function LogoutButton() {
-  const dispatch = useDispatch()
-  const logoutHandler = () =>{
-      authService.logout().then(()=>{
-        dispatch(logout)
-      }).catch((err)=>{
-        console.log("error in logout",err)
-      })
-  }
+function LogoutBtn() {
+  const dispatch = useDispatch();
+
+  const logoutHandler = async () => {
+    try {
+      await authService.logout();
+      dispatch(logout());
+    } catch (error) {
+      console.error("Logout failed:", error);
+      // Optionally, you can add toast or alert here
+    }
+  };
+
   return (
-   <button className='inline-block px-6 py-2 duration hover:bg-blue-100 rounded-full' >Logout</button>
-  )
+    <button
+      className="inline-block px-6 py-2 duration-200 hover:bg-blue-100 rounded-full text-white"
+      onClick={logoutHandler}
+    >
+      Logout
+    </button>
+  );
 }
 
-export default LogoutButton
+export default LogoutBtn;

@@ -1,62 +1,89 @@
 import conf from "../conf/conf.js";
-
 import { Client, Account, ID } from "appwrite";
 
-export class AuthService {
+class AuthService {
   client = new Client();
-  account
+  account;
 
-  constructor(){
+  constructor() {
     this.client
-    .setEndpoint(conf.appwriteUrl)
-    .setProject(conf.appwriteProjectId);
+      .setEndpoint(conf.appwriteUrl)
+      .setProject(conf.appwriteProjectId);
     this.account = new Account(this.client);
   }
 
-
-  async createAccount({email,password,name}){
+  async createAccount({ email, password, name }) {
     try {
-    const userAccount =   await this.account.create(ID.unique(),email,password,name);
-    if(userAccount){
-     return this.login(email,password);
-    }else{
-      return userAccount
-    }
+      const userAccount = await this.account.create(
+        ID.unique(),
+        email,
+        password,
+        name
+      );
+      if (userAccount) {
+        return await this.login({ email, password }); // auto-login after sign-up
+      }
+      return userAccount;
     } catch (error) {
-      console.log("Appwrite service :: AccountCreate :: error" , error)
+      console.error("❌ Failed to create account:", error.message);
+      throw new Error(`Create account error: ${error.message}`);
     }
   }
 
-  async login({email ,password}){
-    try {
-    return  await this.account.createEmailPasswordSession(email,password)
-    } catch (error) {
-      console.log("Appwrite service :: login :: error" , error)
-    }
+async login({ email, password }) {
+  try {
+   
 
-    
+    return await this.account.createEmailPasswordSession(email, password);
+  } catch (error) {
+    console.error("❌ Login failed:", error.message);
+    throw new Error(`Login error: ${error.message}`);
+  }
+}
+  async getCurrentUser() {
+    try {
+      return await this.account.get();
+    } catch (error) {
+      console.warn("⚠️ No current user or session expired.");
+      return null;
+    }
   }
 
-  async getCurrentUser(){
+  async logout() {
     try {
-      return  await this.account.get
+      await this.account.deleteSessions();
     } catch (error) {
-      console.log("Appwrite service :: getCurrentUser :: error" , error)
+      console.error("❌ Logout failed:", error.message);
+      throw new Error(`Logout error: ${error.message}`);
     }
-    return null;
   }
 
-  async logout(){
+  async checkSession() {
+    const user = await this.getCurrentUser();
+    return !!user;
+  }
+
+  // Optional: Password recovery
+  async resetPassword(email) {
     try {
-      await this.account.deleteSessions()
+      return await this.account.createRecovery(email, conf.recoveryRedirectUrl);
     } catch (error) {
-      console.log("Appwrite service :: logout :: error" , error)
+      console.error("❌ Password reset failed:", error.message);
+      throw new Error(`Reset password error: ${error.message}`);
+    }
+  }
+
+  // Optional: Update name
+  async updateName(newName) {
+    try {
+      return await this.account.updateName(newName);
+    } catch (error) {
+      console.error("❌ Name update failed:", error.message);
+      throw new Error(`Update name error: ${error.message}`);
     }
   }
 }
 
-
-const authService = new AuthService
-
-
+// ✅ Export as Singleton
+const authService = new AuthService();
 export default authService;
